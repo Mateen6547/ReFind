@@ -2,9 +2,17 @@
  * ReFind - Lost and Found & Resource Recovery System
  * Section 1: Lost Item Management
  */
-package refind;
+package refind.lostitems;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import javax.swing.JOptionPane;
+import refind.MainMenuGUI;
 
 /**
+ * LostItemGUI - form for reporting, editing, deleting and checking lost items.
  *
  * @author [Your Name]
  */
@@ -12,8 +20,8 @@ public class LostItemGUI extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(LostItemGUI.class.getName());
 
-    // Manages all lost item reports (see class diagram)
-    private LostItemManager manager = new LostItemManager();
+    // One shared LostItemManager, so reports are kept while moving between screens
+    private static final LostItemManager manager = new LostItemManager();
 
     /**
      * Creates new form LostItemGUI
@@ -56,10 +64,12 @@ public class LostItemGUI extends javax.swing.JFrame {
         jScrollPane1 = new javax.swing.JScrollPane();
         txtDescription = new javax.swing.JTextArea();
         btnAddItem = new javax.swing.JButton();
-        btnViewItems = new javax.swing.JButton();
-        btnSearch = new javax.swing.JButton();
         btnUpdate = new javax.swing.JButton();
         btnDelete = new javax.swing.JButton();
+        btnClear = new javax.swing.JButton();
+        btnFindById = new javax.swing.JButton();
+        btnCheckStatus = new javax.swing.JButton();
+        btnViewItems = new javax.swing.JButton();
         btnBack = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
@@ -88,7 +98,7 @@ public class LostItemGUI extends javax.swing.JFrame {
 
         lblLostLocation.setText("Lost Location *");
 
-        lblContactInfo.setText("Contact Info * (email/phone)");
+        lblContactInfo.setText("Contact Info * (email or phone)");
 
         lblStatus.setText("Status");
 
@@ -115,28 +125,6 @@ public class LostItemGUI extends javax.swing.JFrame {
             }
         });
 
-        btnViewItems.setBackground(new java.awt.Color(25, 85, 165));
-        btnViewItems.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        btnViewItems.setForeground(new java.awt.Color(255, 255, 255));
-        btnViewItems.setText("View Items");
-        btnViewItems.setFocusPainted(false);
-        btnViewItems.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnViewItemsActionPerformed(evt);
-            }
-        });
-
-        btnSearch.setBackground(new java.awt.Color(25, 85, 165));
-        btnSearch.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        btnSearch.setForeground(new java.awt.Color(255, 255, 255));
-        btnSearch.setText("Search");
-        btnSearch.setFocusPainted(false);
-        btnSearch.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnSearchActionPerformed(evt);
-            }
-        });
-
         btnUpdate.setBackground(new java.awt.Color(25, 85, 165));
         btnUpdate.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnUpdate.setForeground(new java.awt.Color(255, 255, 255));
@@ -159,10 +147,54 @@ public class LostItemGUI extends javax.swing.JFrame {
             }
         });
 
+        btnClear.setBackground(new java.awt.Color(25, 85, 165));
+        btnClear.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnClear.setForeground(new java.awt.Color(255, 255, 255));
+        btnClear.setText("Clear");
+        btnClear.setFocusPainted(false);
+        btnClear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnClearActionPerformed(evt);
+            }
+        });
+
+        btnFindById.setBackground(new java.awt.Color(25, 85, 165));
+        btnFindById.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnFindById.setForeground(new java.awt.Color(255, 255, 255));
+        btnFindById.setText("Find by ID");
+        btnFindById.setFocusPainted(false);
+        btnFindById.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnFindByIdActionPerformed(evt);
+            }
+        });
+
+        btnCheckStatus.setBackground(new java.awt.Color(25, 85, 165));
+        btnCheckStatus.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnCheckStatus.setForeground(new java.awt.Color(255, 255, 255));
+        btnCheckStatus.setText("Check Status");
+        btnCheckStatus.setFocusPainted(false);
+        btnCheckStatus.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCheckStatusActionPerformed(evt);
+            }
+        });
+
+        btnViewItems.setBackground(new java.awt.Color(25, 85, 165));
+        btnViewItems.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnViewItems.setForeground(new java.awt.Color(255, 255, 255));
+        btnViewItems.setText("View All Items");
+        btnViewItems.setFocusPainted(false);
+        btnViewItems.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnViewItemsActionPerformed(evt);
+            }
+        });
+
         btnBack.setBackground(new java.awt.Color(25, 85, 165));
         btnBack.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnBack.setForeground(new java.awt.Color(255, 255, 255));
-        btnBack.setText("Back");
+        btnBack.setText("Back to Menu");
         btnBack.setFocusPainted(false);
         btnBack.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -178,75 +210,79 @@ public class LostItemGUI extends javax.swing.JFrame {
                     .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(lblTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 467, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(lblTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 520, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(lblItemId, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(lblItemId, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(27, 27, 27)
-                            .addComponent(lblItemName, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(lblItemName, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(txtItemId, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txtItemId, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(27, 27, 27)
-                            .addComponent(txtItemName, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(txtItemName, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(lblCategory, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(lblCategory, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(27, 27, 27)
-                            .addComponent(lblColour, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(lblColour, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(cmbCategory, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(cmbCategory, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(27, 27, 27)
-                            .addComponent(txtColour, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(txtColour, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(lblBrand, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(lblBrand, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(27, 27, 27)
-                            .addComponent(lblDateLost, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(lblDateLost, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(txtBrand, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txtBrand, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(27, 27, 27)
-                            .addComponent(txtDateLost, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(txtDateLost, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(lblLostLocation, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(lblLostLocation, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(27, 27, 27)
-                            .addComponent(lblContactInfo, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(lblContactInfo, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(txtLostLocation, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txtLostLocation, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(27, 27, 27)
-                            .addComponent(txtContactInfo, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(txtContactInfo, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(lblStatus, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(lblStatus, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(27, 27, 27)
-                            .addComponent(lblRequired, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(lblRequired, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(cmbStatus, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(cmbStatus, javax.swing.GroupLayout.PREFERRED_SIZE, 246, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(lblDescription, javax.swing.GroupLayout.PREFERRED_SIZE, 467, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(lblDescription, javax.swing.GroupLayout.PREFERRED_SIZE, 520, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 467, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 520, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(btnAddItem, javax.swing.GroupLayout.PREFERRED_SIZE, 145, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(btnAddItem, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(16, 16, 16)
-                            .addComponent(btnViewItems, javax.swing.GroupLayout.PREFERRED_SIZE, 145, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(btnUpdate, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(16, 16, 16)
-                            .addComponent(btnSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 145, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(btnDelete, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGap(16, 16, 16)
+                            .addComponent(btnClear, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(btnUpdate, javax.swing.GroupLayout.PREFERRED_SIZE, 145, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(btnFindById, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(16, 16, 16)
-                            .addComponent(btnDelete, javax.swing.GroupLayout.PREFERRED_SIZE, 145, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(btnCheckStatus, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(16, 16, 16)
-                            .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 145, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                            .addComponent(btnViewItems, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGap(16, 16, 16)
+                            .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE)))
                     .addContainerGap(20, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
@@ -302,12 +338,14 @@ public class LostItemGUI extends javax.swing.JFrame {
                     .addGap(20, 20, 20)
                     .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                         .addComponent(btnAddItem, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(btnViewItems, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(btnSearch, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGap(12, 12, 12)
-                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                         .addComponent(btnUpdate, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addComponent(btnDelete, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(btnClear, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGap(12, 12, 12)
+                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(btnFindById, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(btnCheckStatus, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(btnViewItems, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addContainerGap(20, Short.MAX_VALUE))
         );
@@ -316,8 +354,85 @@ public class LostItemGUI extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnAddItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddItemActionPerformed
-        showComingSoon("Adding a lost item report");
+        String error = validateForm();
+        if (error != null) {
+            JOptionPane.showMessageDialog(this, error, "Please check your details", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        // create a new LostItem object and add it to the ArrayList
+        LostItem item = createItemFromForm(manager.generateItemId());
+        manager.addLostItem(item);
+
+        JOptionPane.showMessageDialog(this,
+                "Lost item reported successfully.\nYour Item ID is " + item.getItemId()
+                + ". Keep it to check the status of your report.",
+                "Report Added", JOptionPane.INFORMATION_MESSAGE);
+        clearForm();
     }//GEN-LAST:event_btnAddItemActionPerformed
+
+    private void btnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUpdateActionPerformed
+        if (txtItemId.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Load a report first using Find by ID, or pick one from View All Items.",
+                    "No Report Loaded", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        String error = validateForm();
+        if (error != null) {
+            JOptionPane.showMessageDialog(this, error, "Please check your details", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int id = Integer.parseInt(txtItemId.getText().trim());
+        manager.updateLostItem(createItemFromForm(id));
+        JOptionPane.showMessageDialog(this, "Report " + id + " has been updated.",
+                "Report Updated", JOptionPane.INFORMATION_MESSAGE);
+    }//GEN-LAST:event_btnUpdateActionPerformed
+
+    private void btnDeleteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteActionPerformed
+        if (txtItemId.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Load a report first using Find by ID, or pick one from View All Items.",
+                    "No Report Loaded", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int id = Integer.parseInt(txtItemId.getText().trim());
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Are you sure you want to delete report " + id + "?", "Confirm Delete",
+                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (choice == JOptionPane.YES_OPTION) {
+            if (manager.deleteLostItem(id)) {
+                JOptionPane.showMessageDialog(this, "Report " + id + " has been deleted.",
+                        "Report Deleted", JOptionPane.INFORMATION_MESSAGE);
+                clearForm();
+            } else {
+                JOptionPane.showMessageDialog(this, "Report " + id + " could not be found.",
+                        "Not Found", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }//GEN-LAST:event_btnDeleteActionPerformed
+
+    private void btnClearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClearActionPerformed
+        clearForm();
+    }//GEN-LAST:event_btnClearActionPerformed
+
+    private void btnFindByIdActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFindByIdActionPerformed
+        LostItem item = askForItem("Find a Report");
+        if (item != null) {
+            loadItemIntoForm(item);
+        }
+    }//GEN-LAST:event_btnFindByIdActionPerformed
+
+    private void btnCheckStatusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCheckStatusActionPerformed
+        LostItem item = askForItem("Check Status");
+        if (item != null) {
+            JOptionPane.showMessageDialog(this,
+                    "Report " + item.getItemId() + " (" + item.getItemName() + ")\nStatus: " + item.getStatus(),
+                    "Report Status", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }//GEN-LAST:event_btnCheckStatusActionPerformed
 
     private void btnViewItemsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnViewItemsActionPerformed
         ViewLostItemsGUI view = new ViewLostItemsGUI();
@@ -326,26 +441,6 @@ public class LostItemGUI extends javax.swing.JFrame {
         this.dispose();
     }//GEN-LAST:event_btnViewItemsActionPerformed
 
-    private void btnSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchActionPerformed
-        ViewLostItemsGUI view = new ViewLostItemsGUI();
-        view.setLocationRelativeTo(null);
-        view.setVisible(true);
-        this.dispose();
-    }//GEN-LAST:event_btnSearchActionPerformed
-
-    private void btnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUpdateActionPerformed
-        showComingSoon("Updating a report");
-    }//GEN-LAST:event_btnUpdateActionPerformed
-
-    private void btnDeleteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteActionPerformed
-        int choice = javax.swing.JOptionPane.showConfirmDialog(this,
-                "Are you sure you want to delete this report?", "Confirm Delete",
-                javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.WARNING_MESSAGE);
-        if (choice == javax.swing.JOptionPane.YES_OPTION) {
-            showComingSoon("Deleting a report");
-        }
-    }//GEN-LAST:event_btnDeleteActionPerformed
-
     private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
         MainMenuGUI menu = new MainMenuGUI();
         menu.setLocationRelativeTo(null);
@@ -353,11 +448,127 @@ public class LostItemGUI extends javax.swing.JFrame {
         this.dispose();
     }//GEN-LAST:event_btnBackActionPerformed
 
-    /** Shows a message for features that will be built in the next sprint. */
-    private void showComingSoon(String feature) {
-        javax.swing.JOptionPane.showMessageDialog(this,
-                feature + " will be available in the next sprint.",
-                "Coming Soon", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+    /**
+     * Opens the form with an existing report already loaded, ready to edit.
+     * Used when a report is chosen from the View Lost Items screen.
+     */
+    public LostItemGUI(LostItem item) {
+        this();
+        loadItemIntoForm(item);
+    }
+
+    /** Gives other screens access to the shared LostItemManager. */
+    public static LostItemManager getManager() {
+        return manager;
+    }
+
+    /**
+     * Checks the required fields and their formats.
+     * Returns an error message, or null if everything is valid.
+     */
+    private String validateForm() {
+        StringBuilder errors = new StringBuilder();
+
+        if (txtItemName.getText().trim().isEmpty()) {
+            errors.append("- Item Name is required.\n");
+        }
+        if (cmbCategory.getSelectedIndex() == 0) {
+            errors.append("- Please select a Category.\n");
+        }
+        if (txtLostLocation.getText().trim().isEmpty()) {
+            errors.append("- Lost Location is required.\n");
+        }
+
+        String date = txtDateLost.getText().trim();
+        if (date.isEmpty()) {
+            errors.append("- Date Lost is required.\n");
+        } else {
+            try {
+                LocalDate lostDate = LocalDate.parse(date,
+                        DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT));
+                if (lostDate.isAfter(LocalDate.now())) {
+                    errors.append("- Date Lost cannot be in the future.\n");
+                }
+            } catch (DateTimeParseException ex) {
+                errors.append("- Date Lost must be a real date in the format DD/MM/YYYY.\n");
+            }
+        }
+
+        String contact = txtContactInfo.getText().trim();
+        if (contact.isEmpty()) {
+            errors.append("- Contact Info is required.\n");
+        } else if (!contact.matches("[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+")
+                && !contact.matches("\\+?[0-9 ]{7,15}")) {
+            errors.append("- Contact Info must be a valid email address or phone number.\n");
+        }
+
+        return errors.length() == 0 ? null : errors.toString();
+    }
+
+    /** Builds a LostItem object from the values typed into the form. */
+    private LostItem createItemFromForm(int itemId) {
+        LostItem item = new LostItem(itemId,
+                txtItemName.getText().trim(),
+                (String) cmbCategory.getSelectedItem(),
+                txtColour.getText().trim(),
+                txtBrand.getText().trim(),
+                txtDescription.getText().trim(),
+                txtLostLocation.getText().trim(),
+                txtDateLost.getText().trim(),
+                txtContactInfo.getText().trim());
+        item.setStatus((String) cmbStatus.getSelectedItem());
+        return item;
+    }
+
+    /** Fills the form with the details of an existing report. */
+    private void loadItemIntoForm(LostItem item) {
+        txtItemId.setText(String.valueOf(item.getItemId()));
+        txtItemName.setText(item.getItemName());
+        cmbCategory.setSelectedItem(item.getCategory());
+        txtColour.setText(item.getColour());
+        txtBrand.setText(item.getBrand());
+        txtDescription.setText(item.getDescription());
+        txtLostLocation.setText(item.getLostLocation());
+        txtDateLost.setText(item.getDateLost());
+        txtContactInfo.setText(item.getContactInfo());
+        cmbStatus.setSelectedItem(item.getStatus());
+    }
+
+    /** Empties every field so a new report can be entered. */
+    private void clearForm() {
+        txtItemId.setText("");
+        txtItemName.setText("");
+        cmbCategory.setSelectedIndex(0);
+        txtColour.setText("");
+        txtBrand.setText("");
+        txtDescription.setText("");
+        txtLostLocation.setText("");
+        txtDateLost.setText("");
+        txtContactInfo.setText("");
+        cmbStatus.setSelectedIndex(0);
+        txtItemName.requestFocus();
+    }
+
+    /** Asks the user for an Item ID and returns that report, or null. */
+    private LostItem askForItem(String title) {
+        String input = JOptionPane.showInputDialog(this, "Enter the Item ID:", title,
+                JOptionPane.QUESTION_MESSAGE);
+        if (input == null || input.trim().isEmpty()) {
+            return null;   // cancelled
+        }
+        try {
+            int id = Integer.parseInt(input.trim());
+            LostItem item = manager.findLostItemById(id);
+            if (item == null) {
+                JOptionPane.showMessageDialog(this, "No report found with Item ID " + id + ".",
+                        "Not Found", JOptionPane.ERROR_MESSAGE);
+            }
+            return item;
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "The Item ID must be a whole number, e.g. 1001.",
+                    "Invalid Item ID", JOptionPane.ERROR_MESSAGE);
+            return null;
+        }
     }
 
     /**
@@ -371,8 +582,10 @@ public class LostItemGUI extends javax.swing.JFrame {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAddItem;
     private javax.swing.JButton btnBack;
+    private javax.swing.JButton btnCheckStatus;
+    private javax.swing.JButton btnClear;
     private javax.swing.JButton btnDelete;
-    private javax.swing.JButton btnSearch;
+    private javax.swing.JButton btnFindById;
     private javax.swing.JButton btnUpdate;
     private javax.swing.JButton btnViewItems;
     private javax.swing.JComboBox<String> cmbCategory;

@@ -5,6 +5,7 @@
 package refind;
 
 import refind.founditems.FoundItemGUI;
+import refind.lostitems.LostItemGUI;
 
 /**
  *
@@ -46,6 +47,11 @@ public class MainMenuGUI extends javax.swing.JFrame {
         lblSubtitle.setText("Lost & Found Management System");
 
         btnLostItems.setText("Lost Item Reports");
+        btnLostItems.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnLostItemsActionPerformed(evt);
+            }
+        });
 
         btnFoundItems.setText("Found Item Reports");
         btnFoundItems.addActionListener(new java.awt.event.ActionListener() {
@@ -104,6 +110,13 @@ public class MainMenuGUI extends javax.swing.JFrame {
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnLostItemsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLostItemsActionPerformed
+        LostItemGUI form = new LostItemGUI();
+        form.setLocationRelativeTo(null);
+        form.setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_btnLostItemsActionPerformed
 
     private void btnFoundItemsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFoundItemsActionPerformed
         FoundItemGUI form = new FoundItemGUI();

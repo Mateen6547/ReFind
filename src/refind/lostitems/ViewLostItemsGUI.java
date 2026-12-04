@@ -2,9 +2,14 @@
  * ReFind - Lost and Found & Resource Recovery System
  * Section 1: Lost Item Management
  */
-package refind;
+package refind.lostitems;
+
+import java.util.ArrayList;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
 
 /**
+ * ViewLostItemsGUI - shows all lost-item reports in a table and lets the user search them.
  *
  * @author [Your Name]
  */
@@ -12,12 +17,27 @@ public class ViewLostItemsGUI extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(ViewLostItemsGUI.class.getName());
 
+    private final LostItemManager manager = LostItemGUI.getManager();
+
     /**
      * Creates new form ViewLostItemsGUI
      */
     public ViewLostItemsGUI() {
         initComponents();
         getContentPane().setBackground(new java.awt.Color(235, 242, 252)); // light blue theme
+        tblLostItem.setDefaultEditor(Object.class, null);   // table is read-only
+        tblLostItem.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tblLostItem.setRowHeight(24);
+        tblLostItem.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    openSelectedItem();
+                }
+            }
+        });
+        txtSearch.addActionListener(evt -> btnSearchActionPerformed(evt));   // Enter key searches
+        loadTable(manager.getLostItems());
     }
 
     /**
@@ -35,7 +55,9 @@ public class ViewLostItemsGUI extends javax.swing.JFrame {
         btnSearch = new javax.swing.JButton();
         jScrollPane1 = new javax.swing.JScrollPane();
         tblLostItem = new javax.swing.JTable();
-        btnRefresh = new javax.swing.JButton();
+        lblCount = new javax.swing.JLabel();
+        btnEditSelected = new javax.swing.JButton();
+        btnShowAll = new javax.swing.JButton();
         btnBack = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
@@ -72,14 +94,27 @@ public class ViewLostItemsGUI extends javax.swing.JFrame {
         ));
         jScrollPane1.setViewportView(tblLostItem);
 
-        btnRefresh.setBackground(new java.awt.Color(25, 85, 165));
-        btnRefresh.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        btnRefresh.setForeground(new java.awt.Color(255, 255, 255));
-        btnRefresh.setText("Refresh");
-        btnRefresh.setFocusPainted(false);
-        btnRefresh.addActionListener(new java.awt.event.ActionListener() {
+        lblCount.setText(" ");
+
+        btnEditSelected.setBackground(new java.awt.Color(25, 85, 165));
+        btnEditSelected.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnEditSelected.setForeground(new java.awt.Color(255, 255, 255));
+        btnEditSelected.setText("Edit Selected");
+        btnEditSelected.setFocusPainted(false);
+        btnEditSelected.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnRefreshActionPerformed(evt);
+                btnEditSelectedActionPerformed(evt);
+            }
+        });
+
+        btnShowAll.setBackground(new java.awt.Color(25, 85, 165));
+        btnShowAll.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnShowAll.setForeground(new java.awt.Color(255, 255, 255));
+        btnShowAll.setText("Show All");
+        btnShowAll.setFocusPainted(false);
+        btnShowAll.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnShowAllActionPerformed(evt);
             }
         });
 
@@ -102,23 +137,28 @@ public class ViewLostItemsGUI extends javax.swing.JFrame {
                     .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(lblTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 640, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(lblTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 680, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(lblSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 640, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(lblSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 680, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 493, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 533, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGap(27, 27, 27)
                             .addComponent(btnSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 640, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 680, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGroup(layout.createSequentialGroup()
                             .addGap(20, 20, 20)
-                            .addComponent(btnRefresh, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGap(27, 27, 27)
-                            .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                            .addComponent(lblCount, javax.swing.GroupLayout.PREFERRED_SIZE, 680, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGroup(layout.createSequentialGroup()
+                            .addGap(20, 20, 20)
+                            .addComponent(btnEditSelected, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGap(16, 16, 16)
+                            .addComponent(btnShowAll, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGap(16, 16, 16)
+                            .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE)))
                     .addContainerGap(20, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
@@ -135,10 +175,14 @@ public class ViewLostItemsGUI extends javax.swing.JFrame {
                         .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addComponent(btnSearch, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGap(8, 8, 8)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 330, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGap(14, 14, 14)
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 300, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGap(6, 6, 6)
                     .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(btnRefresh, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(lblCount, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGap(10, 10, 10)
+                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(btnEditSelected, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(btnShowAll, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addContainerGap(20, Short.MAX_VALUE))
         );
@@ -147,12 +191,22 @@ public class ViewLostItemsGUI extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchActionPerformed
-        showComingSoon("Searching reports");
+        ArrayList<LostItem> results = manager.searchLostItems(txtSearch.getText());
+        loadTable(results);
+        if (results.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No reports matched \"" + txtSearch.getText().trim() + "\".",
+                    "No Results", JOptionPane.INFORMATION_MESSAGE);
+        }
     }//GEN-LAST:event_btnSearchActionPerformed
 
-    private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshActionPerformed
-        showComingSoon("Refreshing the list");
-    }//GEN-LAST:event_btnRefreshActionPerformed
+    private void btnEditSelectedActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditSelectedActionPerformed
+        openSelectedItem();
+    }//GEN-LAST:event_btnEditSelectedActionPerformed
+
+    private void btnShowAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnShowAllActionPerformed
+        txtSearch.setText("");
+        loadTable(manager.getLostItems());
+    }//GEN-LAST:event_btnShowAllActionPerformed
 
     private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
         LostItemGUI form = new LostItemGUI();
@@ -161,11 +215,36 @@ public class ViewLostItemsGUI extends javax.swing.JFrame {
         this.dispose();
     }//GEN-LAST:event_btnBackActionPerformed
 
-    /** Shows a message for features that will be built in the next sprint. */
-    private void showComingSoon(String feature) {
-        javax.swing.JOptionPane.showMessageDialog(this,
-                feature + " will be available in the next sprint.",
-                "Coming Soon", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+    /** Shows the given list of LostItem objects in the table. */
+    private void loadTable(ArrayList<LostItem> items) {
+        DefaultTableModel model = (DefaultTableModel) tblLostItem.getModel();
+        model.setRowCount(0);
+        for (LostItem item : items) {
+            model.addRow(new Object[] {
+                item.getItemId(), item.getItemName(), item.getCategory(), item.getColour(),
+                item.getLostLocation(), item.getDateLost(), item.getStatus()
+            });
+        }
+        lblCount.setText(items.size() + " of " + manager.getLostItems().size() + " report(s) shown"
+                + "  -  double-click a row to edit it");
+    }
+
+    /** Opens the selected report in the Lost Item Reports form for editing. */
+    private void openSelectedItem() {
+        int row = tblLostItem.getSelectedRow();
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a report in the table first.",
+                    "No Report Selected", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int id = (Integer) tblLostItem.getValueAt(row, 0);
+        LostItem item = manager.findLostItemById(id);
+        if (item != null) {
+            LostItemGUI form = new LostItemGUI(item);
+            form.setLocationRelativeTo(null);
+            form.setVisible(true);
+            this.dispose();
+        }
     }
 
     /**
@@ -178,9 +257,11 @@ public class ViewLostItemsGUI extends javax.swing.JFrame {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBack;
-    private javax.swing.JButton btnRefresh;
+    private javax.swing.JButton btnEditSelected;
     private javax.swing.JButton btnSearch;
+    private javax.swing.JButton btnShowAll;
     private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JLabel lblCount;
     private javax.swing.JLabel lblSearch;
     private javax.swing.JLabel lblTitle;
     private javax.swing.JTable tblLostItem;
