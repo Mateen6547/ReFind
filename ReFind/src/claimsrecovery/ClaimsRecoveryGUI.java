@@ -14,7 +14,7 @@ import javax.swing.table.DefaultTableModel;
  * Contains separate forms for submitting claims, reviewing claims and
  * processing unclaimed items.
  * Claim and recovery IDs are generated automatically, so the forms do not ask for them.
- *@author Mateen
+ *@author:mateen
  */
 
 public class ClaimsRecoveryGUI extends JFrame {
