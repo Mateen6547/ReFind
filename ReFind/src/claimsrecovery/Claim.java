@@ -5,114 +5,126 @@
 package claimsrecovery;
 
 /**
- *
- * @author mateen
- *
- *Represents one claim for one found item.
- *Inherits from ClaimRecord and implements Trackable.
+* @author mateen
+ *Represents a user's claim for a found item.
+ * A new claim always starts as PENDING and can then be approved, rejected or cancelled.
+ *Inherits common information from ClaimRecord and implements Trackable.
 */
 public class Claim extends ClaimRecord implements Trackable {
+    // The version number is 2 because the parent class now stores Strings for its IDs.
+    private static final long serialVersionUID = 2L;
 
-    // A claim can only be one of these four statuses.
+    // The enum lists the only states that a claim can be in, which prevents invalid status text.
     public enum Status {
-        PENDING,
-        APPROVED,
-        REJECTED,
-        CANCELLED
+        PENDING, APPROVED, REJECTED, CANCELLED
     }
 
-    private String ownershipEvidence;
+    // The evidence is final because it is supplied once, when the claim is submitted.
+    private final String ownershipEvidence;
+    // The status and decision note change when a reviewer makes a decision.
     private Status status;
     private String decisionNote;
 
-    // Constructor
-    public Claim(int claimId, int itemId, String claimantName,
+    /**
+     * The constructor creates a new pending claim.
+     * The claim ID and item ID are validated by the parent class, and the
+     * ownership evidence is validated here.
+     */
+    public Claim(String claimId, String itemId, String claimantName,
                  String ownershipEvidence) {
-
-        // Send shared values to the parent class.
+        // The call to super passes the shared details to ClaimRecord for validation.
         super(claimId, itemId, claimantName);
-
-        if (ownershipEvidence == null || ownershipEvidence.trim().equals("")) {
-            throw new IllegalArgumentException("Evidence cannot be empty.");
+// The evidence must not be empty, because it is the basis for the review decision.
+        if (ownershipEvidence == null || ownershipEvidence.trim().isEmpty()) {
+            throw new IllegalArgumentException("Ownership evidence cannot be empty.");
         }
 
         this.ownershipEvidence = ownershipEvidence.trim();
+        // Every new claim starts as pending until a reviewer decides on it.
         this.status = Status.PENDING;
         this.decisionNote = "Awaiting review";
     }
 
-    // Getters
+    // The getter returns the evidence that the claimant provided.
     public String getOwnershipEvidence() {
         return ownershipEvidence;
     }
 
+    // The getter returns the status as an enum value, which allows safe comparisons in other classes.
     public Status getStatusValue() {
         return status;
     }
-
+    
+    // The getter returns the reviewer's note, or the default text if no decision has been made.
     public String getDecisionNote() {
         return decisionNote;
     }
 
-    // Approve the claim. .
+    /**
+     * The method approves the claim and records the reviewer's note.
+     * Only a pending claim can be approved, so a decision cannot be changed later.
+     */
     public void approve(String note) {
         if (status != Status.PENDING) {
-            throw new IllegalArgumentException("Only pending claims can be approved.");//Only allowed if it is still pending
+            throw new IllegalStateException("Only pending claims can be approved or rejected.");
         }
         status = Status.APPROVED;
-        if (note == null || note.trim().equals("")) {
-            decisionNote = "Claim approved.";
-        } else {
-            decisionNote = note.trim();
-        }
+        decisionNote = cleanNote(note, "Claim approved.");
     }
-
-    // Reject the claim.
+    
+    /**
+     * The method rejects the claim and records the reason given by the reviewer.
+     * The same pending-only rule applies as for approval.
+     */
     public void reject(String note) {
         if (status != Status.PENDING) {
-            throw new IllegalArgumentException("Only pending claims can be rejected.");//Only allowed if it is still pending.
-
+            throw new IllegalStateException("Only pending claims can be approved or rejected.");
         }
         status = Status.REJECTED;
-        if (note == null || note.trim().equals("")) {
-            decisionNote = "Claim rejected.";
-        } else {
-            decisionNote = note.trim();
-        }
+        decisionNote = cleanNote(note, "Claim rejected.");
     }
 
-    // Cancel the claim. Only allowed if it is still pending.
+    // The method allows the claimant to withdraw a claim, but only while it is still pending.
     public void cancel() {
         if (status != Status.PENDING) {
-            throw new IllegalArgumentException("Only pending claims can be cancelled.");
+            throw new IllegalStateException("Only pending claims can be cancelled.");
         }
         status = Status.CANCELLED;
-        decisionNote = "Claim cancelled.";
+        decisionNote = "Claim cancelled by claimant.";
     }
 
-    // Full description of this claim.
+    // The helper method returns a default note when the reviewer leaves the note blank.
+    private String cleanNote(String note, String defaultNote) {
+        return (note == null || note.trim().isEmpty()) ? defaultNote : note.trim();
+    }
+
+    // Overridden method: demonstrates runtime polymorphism.
+    // The method builds one line that describes every detail of the claim.
     @Override
     public String getRecordDetails() {
-        return "Claim #" + getClaimId() + " | Item #" + getItemId()
+        return "Claim " + getClaimId()
+                + " | Item " + getItemId()
                 + " | Claimant: " + getClaimantName()
                 + " | Status: " + status
                 + " | Evidence: " + ownershipEvidence
                 + " | Decision: " + decisionNote;
     }
 
-    // Status as text.
+    // The method returns the status as text, which is the value that the table in the GUI displays.
     @Override
     public String getStatus() {
         return status.name();
     }
 
-    // The tracking line.
+    // Implementation of the Trackable interface.
+    // The method gives a shorter summary that is used on the tracking tab.
     @Override
     public String getTrackingDetails() {
-        return "Claim #" + getClaimId() + " for item #" + getItemId()
+        return "Claim " + getClaimId() + " for item " + getItemId()
                 + " is " + status + ". " + decisionNote;
     }
 
+    // The toString method reuses the full description so the object prints clearly.
     @Override
     public String toString() {
         return getRecordDetails();
