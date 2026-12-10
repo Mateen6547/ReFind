@@ -13,8 +13,8 @@ public abstract class ClaimRecord implements Serializable {
     private static final long serialVersionUID = 2L;
 
     // Shared details
-    private int claimId; //C1
-    private int itemId; //F1
+    private String claimId; //C1
+    private String itemId; //F1
     private String claimantName;
 
     // Constructor
