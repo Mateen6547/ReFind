@@ -12,7 +12,7 @@ public abstract class ClaimRecord implements Serializable {
      // version 2 because the ID fields are now Strings instead of integers.
     private static final long serialVersionUID = 2L;
 
-    // Shared details
+    // Shared details //Int changed to String
     private String claimId; //C1
     private String itemId; //F1
     private String claimantName;
